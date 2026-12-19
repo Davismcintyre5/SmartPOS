@@ -13,6 +13,10 @@ const Plan = require('../../models/admin/Plan');
 const emailService = require('../../services/emailService');
 const invoiceService = require('../../services/invoiceService');
 const {
+  expirePastDueSubscriptions,
+  isRenewableExpiredTenant,
+} = require('../../services/subscriptionExpiryService');
+const {
   hashPassword,
   signAccessToken,
   signRefreshToken,
@@ -329,6 +333,7 @@ const login = asyncHandler(async (req, res) => {
   const valid = await comparePassword(password, user.passwordHash);
   if (!valid) throw ApiError.unauthorized('INVALID_CREDENTIALS', 'Invalid email or password');
 
+  await expirePastDueSubscriptions(user.tenantId);
   const tenant = await Tenant.findById(user.tenantId).lean();
   if (!tenant) throw ApiError.notFound('TENANT_NOT_FOUND', 'Tenant not found');
 
@@ -338,11 +343,22 @@ const login = asyncHandler(async (req, res) => {
   if (tenant.status === 'suspended') {
     throw ApiError.forbidden('ACCOUNT_SUSPENDED', 'Account suspended');
   }
-  if (tenant.status === 'expired') {
-    throw ApiError.forbidden('ACCOUNT_EXPIRED', 'Registration expired');
+  const renewalEligible = isRenewableExpiredTenant(tenant, user);
+  if (tenant.status === 'expired' && !renewalEligible) {
+    throw ApiError.forbidden(
+      'ACCOUNT_EXPIRED',
+      tenant.approvedAt
+        ? 'Subscription expired. Ask the account owner to renew.'
+        : 'Registration expired'
+    );
   }
 
-  const scope = tenant.status === 'active' ? 'active' : 'pending';
+  const scope =
+    renewalEligible
+      ? 'renewal'
+      : tenant.status === 'active'
+      ? 'active'
+      : 'pending';
   const payload = {
     sub: user._id.toString(),
     tenantId: tenant._id.toString(),
@@ -408,10 +424,28 @@ const refresh = asyncHandler(async (req, res) => {
     throw ApiError.forbidden('INACTIVE', 'Account inactive');
   }
 
+  await expirePastDueSubscriptions(user.tenantId);
   const tenant = await Tenant.findById(user.tenantId).lean();
   if (!tenant) throw ApiError.notFound('TENANT_NOT_FOUND', 'Tenant not found');
+  if (['rejected', 'suspended'].includes(tenant.status)) {
+    throw ApiError.forbidden('ACCOUNT_INACTIVE', 'Account is inactive. Contact support.');
+  }
+  const renewalEligible = isRenewableExpiredTenant(tenant, user);
+  if (tenant.status === 'expired' && !renewalEligible) {
+    throw ApiError.forbidden(
+      'ACCOUNT_EXPIRED',
+      tenant.approvedAt
+        ? 'Subscription expired. Ask the account owner to renew.'
+        : 'Registration expired'
+    );
+  }
 
-  const scope = tenant.status === 'active' ? 'active' : 'pending';
+  const scope =
+    renewalEligible
+      ? 'renewal'
+      : tenant.status === 'active'
+      ? 'active'
+      : 'pending';
   const newPayload = {
     sub: user._id.toString(),
     tenantId: tenant._id.toString(),
@@ -422,6 +456,7 @@ const refresh = asyncHandler(async (req, res) => {
   return ok(res, {
     accessToken: signAccessToken(newPayload),
     refreshToken: signRefreshToken(newPayload),
+    scope,
   });
 });
 

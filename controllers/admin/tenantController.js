@@ -15,9 +15,12 @@ const Plan = require('../../models/admin/Plan');
 const emailService = require('../../services/emailService');
 const tenantService = require('../../services/tenantService');
 const planService = require('../../services/planService');
+const { expirePastDueSubscriptions } = require('../../services/subscriptionExpiryService');
 const { signAccessToken } = require('../../utils/jwt');
 
 const list = asyncHandler(async (req, res) => {
+  await expirePastDueSubscriptions();
+
   const { page, limit, skip } = parsePagination(req.query);
   const { status, country, search } = req.query;
 
@@ -36,6 +39,7 @@ const list = asyncHandler(async (req, res) => {
 
 const get = asyncHandler(async (req, res) => {
   assertObjectId(req.params.id, 'tenantId');
+  await expirePastDueSubscriptions(req.params.id);
 
   const tenant = await Tenant.findById(req.params.id).lean();
   if (!tenant) throw ApiError.notFound('TENANT_NOT_FOUND', 'Tenant not found');

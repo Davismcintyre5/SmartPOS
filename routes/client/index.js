@@ -1,6 +1,7 @@
 const { Router } = require('express');
 const { clientAuth } = require('../../middleware/client/clientAuth');
 const { tenantScope } = require('../../middleware/client/tenantScope');
+const { requireAppAccess } = require('../../middleware/client/statusGuard');
 
 const authRoutes = require('./authRoutes');
 const profileRoutes = require('./profileRoutes');
@@ -30,6 +31,8 @@ const router = Router();
 router.use(clientAuth, tenantScope);
 
 router.use('/auth', authRoutes);
+router.use('/billing', billingRoutes);
+router.use(requireAppAccess);
 router.use('/profile', profileRoutes);
 router.use('/products', productRoutes);
 router.use('/categories', categoryRoutes);
@@ -45,7 +48,6 @@ router.use('/reports', reportRoutes);
 router.use('/receipts', receiptRoutes);
 router.use('/chat', chatRoutes);
 router.use('/suppliers', supplierRoutes);
-router.use('/billing', billingRoutes);
 router.use('/external-keys', externalKeyRoutes);
 router.use('/held-sales', heldSaleRoutes);
 router.use('/purchase-orders', purchaseOrderRoutes);

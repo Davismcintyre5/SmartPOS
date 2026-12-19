@@ -13,7 +13,7 @@ function clientAuth(req, _res, next) {
     throw ApiError.forbidden('NOT_CLIENT', 'Client access required');
   }
 
-  if (!['active', 'pending'].includes(payload.scope)) {
+  if (!['active', 'pending', 'renewal'].includes(payload.scope)) {
     throw ApiError.forbidden('INACTIVE', 'Account inactive');
   }
 

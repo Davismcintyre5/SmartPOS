@@ -1,45 +1,12 @@
 const { asyncHandler } = require('../../utils/asyncHandler');
 const { ok, created } = require('../../utils/apiResponse');
 const { ApiError } = require('../../utils/apiError');
-const { env } = require('../../config/env');
 const paymentInstructionsService = require('../../services/paymentInstructionsService');
 const mpesaService = require('../../services/mpesaService');
+const { getPlatformMpesaCreds } = require('../../services/platformMpesaCreds');
 const Invoice = require('../../models/client/Invoice');
 const Payment = require('../../models/client/Payment');
 const Tenant = require('../../models/admin/Tenant');
-
-function platformCreds() {
-  if (
-    !env.mpesa.consumerKey ||
-    !env.mpesa.consumerSecret ||
-    !env.mpesa.shortcode ||
-    !env.mpesa.passkey
-  ) {
-    return null;
-  }
-
-  const tillNumber = env.mpesa.tillNumber || '';
-  const isBuyGoods = Boolean(tillNumber);
-
-  const transactionType =
-    env.mpesa.transactionType ||
-    (isBuyGoods ? 'CustomerBuyGoodsOnline' : 'CustomerPayBillOnline');
-
-  const partyB = isBuyGoods ? tillNumber : env.mpesa.shortcode;
-
-  return {
-    tenantId: 'platform',
-    env: env.mpesa.env,
-    shortcode: env.mpesa.shortcode,
-    partyB,
-    transactionType,
-    accountReferenceDefault: isBuyGoods ? tillNumber : 'SUBSCRIPTION',
-    consumerKey: env.mpesa.consumerKey,
-    consumerSecret: env.mpesa.consumerSecret,
-    passkey: env.mpesa.passkey,
-    callbackUrl: env.mpesa.callbackUrl,
-  };
-}
 
 const getMethods = asyncHandler(async (_req, res) => {
   const methods = await paymentInstructionsService.getPublicPaymentMethods();
@@ -71,7 +38,7 @@ const sendStkForInvoice = asyncHandler(async (req, res) => {
 
   let creds;
   if (isSubscriptionInvoice) {
-    creds = platformCreds();
+    creds = getPlatformMpesaCreds();
     if (!creds) {
       throw ApiError.internal(
         'MPESA_PLATFORM_NOT_CONFIGURED',

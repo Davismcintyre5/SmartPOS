@@ -6,6 +6,7 @@ const Payment = require('../../models/client/Payment');
 const Sale = require('../../models/client/Sale');
 const Invoice = require('../../models/client/Invoice');
 const Tenant = require('../../models/admin/Tenant');
+const Plan = require('../../models/admin/Plan');
 const User = require('../../models/client/User');
 const Subscription = require('../../models/admin/Subscription');
 
@@ -160,11 +161,18 @@ async function handleSubscriptionPayment(payment, parsed) {
   const tenant = await Tenant.findById(payment.tenantId);
   if (!tenant) return;
 
+  const planCode = payment.metadata?.plan || tenant.planId;
+  const plan = await Plan.findOne({ code: planCode }).lean();
+  const cycle = payment.metadata?.cycle || plan?.price?.interval || 'month';
   const now = new Date();
   const existingExpiry = tenant.expiresAt ? new Date(tenant.expiresAt) : null;
   const base = existingExpiry && existingExpiry > now ? existingExpiry : now;
-  const nextExpiry = new Date(base);
-  nextExpiry.setMonth(nextExpiry.getMonth() + 1);
+  let nextExpiry = null;
+  if (cycle === 'year') {
+    nextExpiry = new Date(base.getTime() + 365 * 24 * 60 * 60 * 1000);
+  } else if (cycle !== 'once') {
+    nextExpiry = new Date(base.getTime() + 30 * 24 * 60 * 60 * 1000);
+  }
 
   tenant.expiresAt = nextExpiry;
   if (tenant.status === 'expired') tenant.status = 'active';
@@ -172,9 +180,9 @@ async function handleSubscriptionPayment(payment, parsed) {
 
   await Subscription.create({
     tenantId: tenant._id,
-    plan: tenant.planId,
-    cycle: 'month',
-    status: 'active',
+    plan: planCode,
+    cycle,
+    status: cycle === 'once' ? 'perpetual' : 'active',
     amountMinor: Math.round((payment.amount || 0) * 100),
     currency: payment.currency,
     periodStart: base,

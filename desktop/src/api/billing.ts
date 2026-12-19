@@ -40,6 +40,20 @@ export interface BillingPayment {
   completedAt: string | null;
 }
 
+export interface RenewalStkResponse {
+  checkoutRequestId: string;
+  message: string;
+  amount: number;
+  currency: string;
+}
+
+export interface RenewalStkStatus {
+  status: 'pending' | 'success' | 'failed';
+  amount: number;
+  currency: string;
+  receipt: string | null;
+}
+
 export const billingApi = {
   subscription: () =>
     api
@@ -49,5 +63,17 @@ export const billingApi = {
   payments: () =>
     api
       .get<{ data: BillingPayment[] }>('/client/billing/payments')
+      .then((r) => r.data.data),
+
+  startRenewal: (phone: string) =>
+    api
+      .post<{ data: RenewalStkResponse }>('/client/billing/renew/stk', { phone })
+      .then((r) => r.data.data),
+
+  renewalStatus: (checkoutRequestId: string) =>
+    api
+      .get<{ data: RenewalStkStatus }>(
+        `/client/billing/renew/stk/${encodeURIComponent(checkoutRequestId)}`
+      )
       .then((r) => r.data.data),
 };

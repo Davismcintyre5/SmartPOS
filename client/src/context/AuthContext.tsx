@@ -107,6 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (result.accessToken) {
             accessTokenRef.current = result.accessToken;
             if (result.refreshToken) tokenStorage.setRefresh(result.refreshToken);
+            setScope(result.scope);
             scheduleRefresh(result.accessToken);
           }
         } catch (e) {

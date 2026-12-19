@@ -83,6 +83,17 @@ api.interceptors.response.use(
 
     if (!original) return Promise.reject(normalizeError(error));
 
+    const responseData = error.response?.data as
+      | { error?: { code?: string } }
+      | undefined;
+    if (
+      status === 403 &&
+      responseData?.error?.code === 'ACCOUNT_RENEWAL_REQUIRED' &&
+      window.location.pathname !== '/renew'
+    ) {
+      window.location.assign('/renew');
+    }
+
     const url = original.url || '';
     const isAuthEndpoint =
       url.includes('/auth/login') ||

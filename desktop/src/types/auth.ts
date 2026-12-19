@@ -4,7 +4,7 @@ export type UserRole = 'owner' | 'manager' | 'cashier';
 
 export type UserStatus = 'pending_user' | 'active' | 'invited' | 'rejected' | 'suspended';
 
-export type AuthScope = 'pending' | 'active';
+export type AuthScope = 'pending' | 'active' | 'renewal';
 
 export interface User {
   id: string;

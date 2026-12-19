@@ -5,8 +5,13 @@ const Subscription = require('../../models/admin/Subscription');
 const { asyncHandler } = require('../../utils/asyncHandler');
 const { ok } = require('../../utils/apiResponse');
 const { ApiError } = require('../../utils/apiError');
+const { expirePastDueSubscriptions } = require('../../services/subscriptionExpiryService');
+const mpesaService = require('../../services/mpesaService');
+const { getPlatformMpesaCreds } = require('../../services/platformMpesaCreds');
 
 const getSubscription = asyncHandler(async (req, res) => {
+  await expirePastDueSubscriptions(req.tenantId);
+
   const tenant = await Tenant.findById(req.tenantId).lean();
   if (!tenant) throw ApiError.notFound('TENANT_NOT_FOUND', 'Tenant not found');
 
@@ -71,4 +76,98 @@ const listPayments = asyncHandler(async (req, res) => {
   );
 });
 
-module.exports = { getSubscription, listPayments };
+const initiateRenewalStk = asyncHandler(async (req, res) => {
+  const phone = String(req.body?.phone || '').replace(/\D/g, '');
+  const normalizedPhone = /^254\d{9}$/.test(phone)
+    ? phone
+    : /^0\d{9}$/.test(phone)
+    ? `254${phone.slice(1)}`
+    : /^\d{9}$/.test(phone)
+    ? `254${phone}`
+    : null;
+
+  if (!normalizedPhone) {
+    throw ApiError.badRequest(
+      'INVALID_PHONE',
+      'Enter a valid Kenyan M-Pesa number'
+    );
+  }
+
+  await expirePastDueSubscriptions(req.tenantId);
+  const tenant = await Tenant.findById(req.tenantId).lean();
+  if (!tenant) throw ApiError.notFound('TENANT_NOT_FOUND', 'Tenant not found');
+  if (tenant.status !== 'expired') {
+    throw ApiError.badRequest('RENEWAL_NOT_DUE', 'This subscription does not need renewal');
+  }
+
+  const plan = await Plan.findOne({ code: tenant.planId }).lean();
+  const amount = Number(plan?.price?.amount);
+  const currency = plan?.price?.currency || 'KES';
+  const cycle = plan?.price?.interval || 'month';
+  if (!Number.isFinite(amount) || amount <= 0 || !['month', 'year'].includes(cycle)) {
+    throw ApiError.badRequest(
+      'RENEWAL_UNAVAILABLE',
+      'Online renewal is unavailable for this plan. Please contact support.'
+    );
+  }
+
+  const creds = getPlatformMpesaCreds();
+  if (!creds) {
+    throw ApiError.internal(
+      'MPESA_PLATFORM_NOT_CONFIGURED',
+      'Subscription payments are temporarily unavailable'
+    );
+  }
+
+  const checkout = await mpesaService.stkPush(creds, {
+    phone: normalizedPhone,
+    amount,
+    accountRef: `SUB-${tenant._id.toString().slice(-8)}`,
+    description: `SmartPOS ${cycle} subscription renewal`,
+  });
+
+  await Payment.create({
+    tenantId: tenant._id,
+    purpose: 'subscription',
+    method: 'mpesa',
+    amount,
+    currency,
+    status: 'pending',
+    providerRef: checkout.checkoutRequestId,
+    metadata: {
+      plan: plan.code,
+      cycle,
+    },
+  });
+
+  return ok(res, {
+    checkoutRequestId: checkout.checkoutRequestId,
+    message: checkout.customerMessage,
+    amount,
+    currency,
+  });
+});
+
+const checkRenewalStk = asyncHandler(async (req, res) => {
+  const payment = await Payment.findOne({
+    tenantId: req.tenantId,
+    purpose: 'subscription',
+    providerRef: req.params.checkoutRequestId,
+  }).lean();
+
+  if (!payment) throw ApiError.notFound('PAYMENT_NOT_FOUND', 'Payment not found');
+
+  return ok(res, {
+    status: payment.status,
+    amount: payment.amount,
+    currency: payment.currency,
+    receipt: payment.mpesaReceipt || null,
+  });
+});
+
+module.exports = {
+  getSubscription,
+  listPayments,
+  initiateRenewalStk,
+  checkRenewalStk,
+};

@@ -16,6 +16,9 @@ export function ProtectedRoute() {
   if (scope === 'pending') {
     return <Navigate to="/pending" replace />;
   }
+  if (scope === 'renewal') {
+    return <Navigate to="/renew" replace />;
+  }
 
   if (!canAccess(location.pathname, user?.role)) {
     return <Navigate to="/app/forbidden" replace />;
@@ -32,6 +35,9 @@ export function PublicOnlyRoute() {
 
   // Never redirect away from /pending — it's the destination for pending users
   if (location.pathname === '/pending') {
+    return <Outlet />;
+  }
+  if (location.pathname === '/renew' && scope === 'renewal') {
     return <Outlet />;
   }
 

@@ -35,6 +35,8 @@ export function LoginForm() {
 
       if (result.scope === 'active') {
         navigate('/app', { replace: true });
+      } else if (result.scope === 'renewal') {
+        navigate('/renew', { replace: true });
       } else {
         navigate('/pending', { replace: true });
       }

@@ -7,6 +7,7 @@ const { runDailyMetrics } = require('./dailyMetrics');
 const { runAiInsights } = require('./aiInsights');
 const { runLowStockAlerts } = require('./lowStockAlerts');
 const { runPendingExpiry } = require('./pendingExpiry');
+const { runSubscriptionExpiry } = require('./subscriptionExpiry');
 const { runAutoBackup } = require('./autoBackup');
 const { runOverdueInvoices } = require('./overdueInvoices');
 
@@ -15,6 +16,7 @@ const jobs = [
   { name: 'aiInsights', cron: '0 1 * * *', fn: runAiInsights },
   { name: 'overdueInvoices', cron: '0 2 * * *', fn: runOverdueInvoices },
   { name: 'pendingExpiry', cron: '0 2 * * *', fn: runPendingExpiry },
+  { name: 'subscriptionExpiry', cron: '0 * * * *', fn: runSubscriptionExpiry },
   { name: 'autoBackup', cron: '* * * * *', fn: runAutoBackup },
   { name: 'lowStockAlerts', cron: '0 7 * * *', fn: runLowStockAlerts },
 ];

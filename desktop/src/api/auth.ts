@@ -7,6 +7,7 @@ import type {
   User,
   Tenant,
   Plan,
+  AuthScope,
 } from '@/types/auth';
 
 export const authApi = {
@@ -29,7 +30,7 @@ export const authApi = {
 
   refresh: (refreshToken: string) =>
     api
-      .post<{ data: { accessToken: string; refreshToken: string } }>(
+      .post<{ data: { accessToken: string; refreshToken: string; scope: AuthScope } }>(
         '/public/auth/refresh',
         { refreshToken }
       )

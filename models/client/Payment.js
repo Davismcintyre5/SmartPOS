@@ -16,6 +16,7 @@ const schema = new mongoose.Schema(
     status: { type: String, enum: STATUSES, default: 'pending' },
     providerRef: String,
     providerPayload: mongoose.Schema.Types.Mixed,
+    metadata: { type: mongoose.Schema.Types.Mixed, default: {} },
     refundedAt: Date,
     refundedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 

@@ -11,6 +11,7 @@ const ForgotPassword = lazy(() => import('@/pages/public/ForgotPassword'));
 const ResetPassword = lazy(() => import('@/pages/public/ResetPassword'));
 const Verify = lazy(() => import('@/pages/public/Verify'));
 const Pending = lazy(() => import('@/pages/public/Pending'));
+const Renew = lazy(() => import('@/pages/public/Renew'));
 const Invoice = lazy(() => import('@/pages/public/Invoice'));
 const Legal = lazy(() => import('@/pages/public/Legal'));
 const Pricing = lazy(() => import('@/pages/public/Pricing'));
@@ -39,6 +40,7 @@ export function PublicRoutes() {
           <Route path="verify" element={<Verify />} />
 
           <Route path="pending" element={<Pending />} />
+          <Route path="renew" element={<Renew />} />
 
           <Route path="invoice/:number" element={<Invoice />} />
           <Route path="legal/:type" element={<Legal />} />
