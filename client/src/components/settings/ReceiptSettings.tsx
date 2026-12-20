@@ -100,7 +100,7 @@ export function ReceiptSettings() {
             </p>
             <p className="text-[10px] text-muted-foreground">Receipt: #ABC123</p>
             <p className="text-[10px] text-muted-foreground">Cashier: John</p>
-            <p className="text-[10px] text-muted-foreground">Customer: Jane Doe</p>
+            <p className="text-[10px] text-muted-foreground">Customer: Your Name</p>
 
             <div className="my-2 border-t border-dashed border-border pt-1">
               <div className="flex justify-between"><span>Item A ×2</span><span>{formatMoney(200, currency)}</span></div>

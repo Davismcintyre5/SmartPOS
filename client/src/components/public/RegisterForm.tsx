@@ -111,7 +111,7 @@ export function RegisterForm() {
       <FormField label="Your name" htmlFor="ownerName" required>
         <Input
           id="ownerName"
-          placeholder="Jane Doe"
+          placeholder="Your Name"
           leftIcon={<User className="h-4 w-4" />}
           value={ownerName}
           onChange={(e) => setOwnerName(e.target.value)}

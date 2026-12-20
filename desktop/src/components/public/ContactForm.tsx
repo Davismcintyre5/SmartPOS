@@ -46,7 +46,7 @@ export function ContactForm() {
         <FormField label="Your name" htmlFor="name" required>
           <Input
             id="name"
-            placeholder="Jane Doe"
+            placeholder="Your Name"
             leftIcon={<User className="h-4 w-4" />}
             value={name}
             onChange={(e) => setName(e.target.value)}

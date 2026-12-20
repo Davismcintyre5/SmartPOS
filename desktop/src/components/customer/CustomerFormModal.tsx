@@ -108,7 +108,7 @@ export function CustomerFormModal({
             id="c-name"
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
-            placeholder="Jane Doe"
+            placeholder="Your Name"
             autoFocus
           />
         </FormField>

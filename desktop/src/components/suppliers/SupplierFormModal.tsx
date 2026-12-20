@@ -120,7 +120,7 @@ export function SupplierFormModal({
               id="s-contact"
               value={form.contactName ?? ''}
               onChange={(e) => setForm({ ...form, contactName: e.target.value })}
-              placeholder="John Doe"
+              placeholder="Your Name"
             />
           </FormField>
           <FormField label="Phone" htmlFor="s-phone">
