@@ -6,7 +6,7 @@ const express = require('express');
 const pkg = require('./package.json');
 const { env } = require('./config/env');
 const { connectDB, disconnectDB, mongoose } = require('./config/db');
-const { connectRedis, disconnectRedis, getRedis } = require('./config/redis');
+const { connectRedis, disconnectRedis } = require('./config/redis');
 const { startKeepAlive, stopKeepAlive } = require('./config/keepAlive');
 const { logger } = require('./utils/logger');
 
@@ -209,28 +209,10 @@ async function bootstrap() {
 
   app.get('/health', (_req, res) => {
     const dbUp = mongoose.connection.readyState === 1;
-    const redisClient = getRedis();
-    const redisUp = redisClient ? redisClient.status === 'ready' : false;
 
     res.json({
       ok: true,
       status: dbUp ? 'healthy' : 'degraded',
-      version: pkg.version,
-      uptime: process.uptime(),
-      timestamp: new Date().toISOString(),
-      urls: {
-        app: appUrl || null,
-        admin: adminUrl || null,
-        api: apiUrl || null,
-      },
-      dependencies: {
-        mongodb: dbUp ? 'up' : 'down',
-        redis: redisUp ? 'up' : env.redis.enabled ? 'down' : 'disabled',
-      },
-      client: {
-        built: clientInfo.exists,
-        assets: clientInfo.assetCount,
-      },
     });
   });
 

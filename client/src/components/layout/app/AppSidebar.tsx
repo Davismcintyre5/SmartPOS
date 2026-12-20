@@ -17,12 +17,14 @@ import { cn } from '@/utils/classNames';
 import { useAuth } from '@/hooks/useAuth';
 import { can } from '@/utils/permissions';
 import { Logo } from '@/components/ui/Logo';
+import type { UserRole } from '@/types/auth';
 
 interface NavItem {
   to: string;
   label: string;
   icon: React.ReactNode;
   permission?: string;
+  roles?: UserRole[];
 }
 
 interface NavSection {
@@ -111,11 +113,13 @@ export function AppSidebar({ open = false, onClose }: AppSidebarProps) {
           to: '/app/insights',
           label: 'Insights',
           icon: <Sparkles className="h-4 w-4" />,
+          roles: ['owner', 'manager'],
         },
         {
           to: '/app/chat',
           label: 'AI Chat',
           icon: <MessageSquare className="h-4 w-4" />,
+          roles: ['owner', 'manager'],
         },
       ],
     },
@@ -137,6 +141,7 @@ export function AppSidebar({ open = false, onClose }: AppSidebarProps) {
       ...section,
       items: section.items.filter((item) => {
         if (item.permission && !can(user?.role, item.permission)) return false;
+        if (item.roles && (!user?.role || !item.roles.includes(user.role))) return false;
         return true;
       }),
     }))
